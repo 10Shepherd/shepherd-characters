@@ -1,4 +1,4 @@
-# shepherd_characters
+# shepherd-characters
 
 Standalone characters for FiveM: creation, selection, switching, deletion, paid slots from Discord roles, spawn points and last location. No framework needed.
 
@@ -18,7 +18,7 @@ The server decides everything. The client sends only a choice ("this character I
 
 You need OneSync, [oxmysql](https://github.com/CommunityOx/oxmysql), [ox_lib](https://github.com/overextended/ox_lib) (the release zip), and MySQL 5.7.8+/8 or MariaDB 10.3+. `shepherd-discord` is needed for paid slots and `shepherd-hud` for the AOP.
 
-1. Put this folder in `resources` as `shepherd_characters`.
+1. Put this folder in `resources` as `shepherd-characters`. Keep that name: shepherd-policejob looks for it.
 2. Make sure the database in your `mysql_connection_string` exists. The tables are created on the first start, see [Database](#database).
 3. In `server.cfg`, in this order:
 
@@ -27,16 +27,16 @@ You need OneSync, [oxmysql](https://github.com/CommunityOx/oxmysql), [ox_lib](ht
    set mysql_connection_string "mysql://user:password@localhost/database?charset=utf8mb4"
    set shepherd_discord_token "YOUR_BOT_TOKEN"
 
+   # optional: posts staff events to a private channel. Must be above the ensure lines
+   set shepherd_characters_log_webhook "https://discord.com/api/webhooks/..."
+
    ensure chat
    ensure spawnmanager
    ensure oxmysql
    ensure ox_lib
    ensure shepherd-discord
    ensure shepherd-hud
-   ensure shepherd_characters
-
-   # optional: posts staff events to a private channel
-   set shepherd_characters_log_webhook "https://discord.com/api/webhooks/..."
+   ensure shepherd-characters
 
    add_ace group.admin command.refreshcharslots allow
    add_ace group.admin command.findcharacters allow
@@ -158,7 +158,7 @@ Nothing is written while a player stands still.
 
 ### Staff log
 
-With the webhook set, these are posted to Discord: characters created, deleted, restored and refused by the name filter, ID changes, and players who disconnect dead or in combat. Turn each one on or off in `ServerConfig.StaffLog`. Messages have the player's name, server ID and Discord account, never the license. Names can't ping anyone. Without the webhook, the same is still in the server console.
+With the webhook set, these are posted to Discord: characters created, deleted, restored and refused by the name filter, ID changes, who starts playing or switches away from which character, players who disconnect dead or in combat, and suspicious requests: asking for someone else's character, sending too many events, or trying a console-only command. A suspicious request is posted at most once every 5 minutes per player and kind. Turn each one on or off in `ServerConfig.StaffLog`. Messages have the player's name, server ID and Discord account, never the license. Names can't ping anyone. Without the webhook, the same is still in the server console.
 
 ### vMenu Enhanced
 
@@ -205,11 +205,11 @@ A freed ID can be given out again by an admin. If it is above `next_character_id
 Server:
 
 ```lua
-exports.shepherd_characters:GetCharacter(src)
+exports['shepherd-characters']:GetCharacter(src)
 -- { uid, characterId, firstName, lastName, dateOfBirth, gender }, or nil when not playing
-exports.shepherd_characters:GetCharacterId(src)
-exports.shepherd_characters:GetSourceByCharacterId(3000)
-exports.shepherd_characters:RefreshSlots(src) -- yields, returns the slot total
+exports['shepherd-characters']:GetCharacterId(src)
+exports['shepherd-characters']:GetSourceByCharacterId(3000)
+exports['shepherd-characters']:RefreshSlots(src) -- yields, returns the slot total
 
 AddEventHandler('shepherd_characters:characterLoaded', function(src, character) end)
 AddEventHandler('shepherd_characters:characterUnloaded', function(src, character, reason) end) -- switch, dropped, deleted, resourceStop

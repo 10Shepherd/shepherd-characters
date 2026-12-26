@@ -6,6 +6,7 @@ local SAMPLE_MS = 5000
 local SETTLE_MS = 10000 -- after spawning, while the server may still see the ped at the selector
 local EVENT_BUDGET, EVENT_WINDOW_MS = 20, 10000
 local ACTION_COOLDOWN_MS = 1000
+local REPORT_INTERVAL_MS = 300000
 
 -- src -> session. One per connected player that has reported ready.
 --   state: waiting   (characters not loaded, retried by the sweeper)
@@ -17,6 +18,7 @@ local ACTION_COOLDOWN_MS = 1000
 local sessions = {}
 local activeByUid = {} -- character uid -> session, so a character is never in play twice
 local budgets = {}
+local reported = {} -- src -> what -> when it was last posted
 local stopping = false
 
 local function alive(session)
@@ -28,6 +30,17 @@ local function tell(src, message)
         print(message)
     else
         TriggerClientEvent('ox_lib:notify', src, Notification('Characters', message))
+    end
+end
+
+-- For what a normal client never does. The console has every time; Discord gets one post per kind every few minutes.
+local function reportSuspicious(src, what, message, ...)
+    local now = GetGameTimer()
+    local times = reported[src] or {}
+    reported[src] = times
+    if not times[what] or now - times[what] >= REPORT_INTERVAL_MS then
+        times[what] = now
+        StaffLog('suspicious', src, 'SUSPICIOUS: ' .. message, ...)
     end
 end
 
@@ -324,6 +337,7 @@ local function delete(session, characterId)
     end
     if character == false then
         Util.log('warn', '%s tried to delete character %d, which is not theirs', Util.playerLabel(session.src), characterId)
+        reportSuspicious(session.src, 'delete', 'tried to delete character %d, which is not theirs', characterId)
         return openSelector(session, 'That character is not available')
     elseif not character or not recent then
         return fail(session, 'The character could not be deleted. Try again')
@@ -374,6 +388,7 @@ local function select(session, characterId, spawnId)
         return fail(session, 'The character could not be loaded. Try again')
     elseif character == false then
         Util.log('warn', '%s asked for character %d, which is not theirs', Util.playerLabel(session.src), characterId)
+        reportSuspicious(session.src, 'select', 'tried to play character %d, which is not theirs', characterId)
         return openSelector(session, 'That character is not available')
     end
     for i, own in ipairs(session.characters) do
@@ -430,6 +445,7 @@ local function finishSpawn(session)
     session.unsaved = true
     SetPlayerRoutingBucket(session.src, ServerConfig.WorldBucket)
     Util.log('info', '%s is playing %s', Util.playerLabel(session.src), describe(session.active))
+    StaffLog('played', session.src, 'is playing %s', describe(session.active))
     TriggerEvent(EVENT .. 'characterLoaded', session.src, publicCharacter(session.active))
     TriggerClientEvent(EVENT .. 'client:loaded', session.src)
     Db.markPlayed(session.active.uid)
@@ -494,6 +510,7 @@ local function switch(session)
     end
 
     Util.log('info', '%s left %s to switch', Util.playerLabel(session.src), describe(session.active))
+    StaffLog('played', session.src, 'left %s to switch', describe(session.active))
     unload(session, 'switch')
     openSelector(session)
 end
@@ -512,6 +529,7 @@ local function withinBudget(src)
     if not budget.warned then
         budget.warned = true
         Util.log('warn', '%s is sending too many events, ignoring them', Util.playerLabel(src))
+        reportSuspicious(src, 'events', 'is sending too many events, they are being ignored')
     end
     return false
 end
@@ -738,6 +756,7 @@ end
 RegisterCommand(ServerConfig.Commands.changeId, function(src, args)
     if src ~= 0 then
         Util.log('warn', '%s tried the console-only command %s', Util.playerLabel(src), ServerConfig.Commands.changeId)
+        reportSuspicious(src, 'command', 'tried the console-only command %s', ServerConfig.Commands.changeId)
         return
     end
     if changingId then
@@ -958,6 +977,7 @@ end)
 AddEventHandler('playerDropped', function()
     local src = tonumber(source)
     budgets[src] = nil
+    reported[src] = nil
     local session = sessions[src]
     if not session then
         return

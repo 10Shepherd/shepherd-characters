@@ -88,8 +88,12 @@ ServerConfig = {
 
         -- Your own rule, e.g. cuffed players. Return false and a message to block.
         -- An error in here also blocks.
-        canSwitch = function(_src, _character)
-            return true
+        canSwitch = function(src, _character)
+            -- Nobody switches out of an arrest. Without shepherd-policejob there is nothing to ask
+            if GetResourceState('shepherd-policejob') ~= 'started' then
+                return true
+            end
+            return exports['shepherd-policejob']:CanSwitchCharacter(src)
         end,
     },
 
@@ -118,6 +122,8 @@ ServerConfig = {
             restored = true,
             idChanged = true,
             nameRefused = true,
+            played = true, -- who starts playing or switches away from which character. The busiest one
+            suspicious = true, -- asking for someone else's character, too many events, console-only commands
             leftInCombat = true, -- disconnected while dead, or within Switch.combatSeconds of combat
         },
     },
