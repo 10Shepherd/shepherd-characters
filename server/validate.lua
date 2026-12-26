@@ -216,7 +216,7 @@ function Validate.character(data)
         end
     end
 
-    local result, err = {}, nil
+    local result, err = {}
     result.firstName, err = Validate.name(data.firstName, 'First name')
     if not result.firstName then
         return nil, err
