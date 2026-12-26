@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>shepherd_characters</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main id="selector" hidden>
+        <header>
+            <p class="aop" id="aop-row"><span>AOP</span> <strong id="aop"></strong></p>
+            <h1 id="title">Characters</h1>
+        </header>
+
+        <p class="message" id="message" role="alert" hidden></p>
+
+        <section id="screen-list">
+            <ul id="characters"></ul>
+            <p class="empty" id="empty">You don't have a character yet.</p>
+            <button type="button" class="primary" id="new">New character</button>
+        </section>
+
+        <section id="screen-create" hidden>
+            <form id="form" novalidate autocomplete="off">
+                <label>First name <input id="firstName" type="text" spellcheck="false"></label>
+                <label>Last name <input id="lastName" type="text" spellcheck="false"></label>
+                <label>Date of birth
+                    <input id="dateOfBirth" type="text" inputmode="numeric" maxlength="10" placeholder="YYYY-MM-DD">
+                    <small id="age-hint"></small>
+                </label>
+                <fieldset>
+                    <legend>Gender</legend>
+                    <div class="options" id="genders"></div>
+                </fieldset>
+                <div class="actions">
+                    <button type="submit" class="primary">Create character</button>
+                    <button type="button" class="back">Back</button>
+                </div>
+            </form>
+        </section>
+
+        <section id="screen-spawn" hidden>
+            <ul id="spawns"></ul>
+            <div class="actions">
+                <button type="button" class="back">Back</button>
+                <button type="button" class="danger" id="delete">Delete character</button>
+            </div>
+        </section>
+
+        <section id="screen-delete" hidden>
+            <p>This character disappears from your list and its slot becomes free. You can't undo this yourself.</p>
+            <div class="actions">
+                <button type="button" class="back" id="keep">Keep character</button>
+                <button type="button" class="danger" id="confirm-delete">Delete character</button>
+            </div>
+        </section>
+
+        <footer>
+            <p><strong id="slots"></strong> <span id="slot-note"></span></p>
+            <button type="button" id="refresh">Refresh slots</button>
+        </footer>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
