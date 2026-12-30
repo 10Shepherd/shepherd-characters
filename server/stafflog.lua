@@ -1,4 +1,4 @@
--- The URL is a secret: it is only read from the convar and never logged.
+-- The webhook URL is a secret: never log it.
 
 local SEND_INTERVAL_MS = 3000
 local MAX_BACKLOG = 200
@@ -22,7 +22,6 @@ end
 local function post(content)
     local ok, result = Util.timed(15000, function()
         local pending = promise.new()
-        -- allowed_mentions: a player called @everyone pings nobody
         local body = ('{"username":%s,"content":%s,"allowed_mentions":{"parse":[]}}'):format(
             json.encode(ServerConfig.StaffLog.username),
             json.encode(content)

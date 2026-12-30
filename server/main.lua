@@ -3,22 +3,17 @@ local MAX_ID = 2147483647
 local SPAWN_TIMEOUT_MS = 90000
 local RETRY_MS = 10000
 local SAMPLE_MS = 5000
-local SETTLE_MS = 10000 -- after spawning, while the server may still see the ped at the selector
+local SETTLE_MS = 10000 -- the server may still see the ped at the selector
 local EVENT_BUDGET, EVENT_WINDOW_MS = 20, 10000
 local ACTION_COOLDOWN_MS = 1000
 local REPORT_INTERVAL_MS = 300000
 
--- src -> session. One per connected player that has reported ready.
---   state: waiting   (characters not loaded, retried by the sweeper)
---          selecting (in the selector)
---          spawning  (character chosen, client is loading in)
---          playing
---   busy: a create, select, delete or switch is running; no other may start
---   revision: changes whenever older requests stop making sense; requests carry the one they were made for
+-- src -> session. state: waiting, selecting, spawning or playing.
+-- busy: an action is running. revision: requests made for an older one are ignored.
 local sessions = {}
-local activeByUid = {} -- character uid -> session, so a character is never in play twice
+local activeByUid = {} -- character uid -> session
 local budgets = {}
-local reported = {} -- src -> what -> when it was last posted
+local reported = {} -- src -> kind -> last posted at
 local stopping = false
 
 local function alive(session)
@@ -33,7 +28,6 @@ local function tell(src, message)
     end
 end
 
--- For what a normal client never does. The console has every time; Discord gets one post per kind every few minutes.
 local function reportSuspicious(src, what, message, ...)
     local now = GetGameTimer()
     local times = reported[src] or {}
@@ -53,7 +47,6 @@ local function cooldown(session, name, ms)
     session.cooldowns[name] = now + ms
 end
 
--- Runs fn while holding the session. Returns false if something else holds it.
 local function withLock(session, fn)
     if session.busy then
         return false
@@ -223,7 +216,6 @@ local function markUnsaved(session, exact)
         or (exact and math.abs(location.heading - saved.heading) > 1.0)
 end
 
--- Reads the position from the server's own copy of the ped. Nothing is ever taken from a client event.
 local function sampleLocation(session, exact)
     if session.state ~= 'playing' or not ServerConfig.LastLocation.enabled then
         return
@@ -256,7 +248,7 @@ local function saveLocation(session, wait)
     return false
 end
 
--- Ends the current character without yielding. Save its location first.
+-- Must not yield. Save the location first.
 local function unload(session, reason)
     local character = session.active
     if not character then
@@ -274,7 +266,6 @@ local function unload(session, reason)
     end
 end
 
--- Unique, not secret: tells the new row apart from every other one
 local function newKey(src)
     return ('%08x%08x%08x%08x'):format(os.time(), GetGameTimer() & 0xFFFFFFFF, src, math.random(0, 0xFFFFFFFF))
 end
@@ -295,7 +286,7 @@ local function create(session, data)
     if used >= slotTotal(session) then
         return fail(session, 'All your character slots are in use')
     end
-    -- This one takes a paid slot, so the role has to be there right now
+    -- This character takes a paid slot, so check the role again
     if used >= ServerConfig.Slots.base then
         refreshSlots(session, false)
         if not alive(session) then
@@ -349,7 +340,7 @@ local function delete(session, characterId)
         return fail(session, 'That character is already being played')
     end
 
-    activeByUid[character.uid] = session -- nobody can start playing it meanwhile
+    activeByUid[character.uid] = session -- reserved before the next yield
     local deleted = Db.delete(character.uid, 'player')
     activeByUid[character.uid] = nil
     if deleted then
@@ -379,7 +370,6 @@ local function select(session, characterId, spawnId)
         return fail(session, 'That spawn point is not available')
     end
 
-    -- The query only finds characters that belong to this license
     local character = Db.getOwned(session.license, characterId)
     if not alive(session) then
         return
@@ -464,7 +454,7 @@ local function switchBlocker(session)
         return 'Get out of the vehicle first'
     end
     if rules.blockAboveSpeed then
-        -- Measured from two positions: the server has no reliable velocity for peds
+        -- The server has no reliable velocity for peds
         local before = GetEntityCoords(ped)
         Wait(500)
         if not alive(session) or not DoesEntityExist(ped) or #(GetEntityCoords(ped) - before) * 2 > rules.blockAboveSpeed then
@@ -534,7 +524,6 @@ local function withinBudget(src)
     return false
 end
 
--- source is set by the server, so a client can only ever act as itself.
 local function onClient(name, handler)
     RegisterNetEvent(EVENT .. 'server:' .. name, function(...)
         local src = tonumber(source)
@@ -579,8 +568,8 @@ onClient('ready', function(src)
     }
     sessions[src] = session
     SetRoutingBucketPopulationEnabled(session.bucket, false)
+    SetRoutingBucketEntityLockdownMode(session.bucket, 'strict') -- stops modified clients spawning entities here
 
-    -- Side by side, so a slow Discord never delays the characters
     CreateThread(function()
         if Discord.enabled() then
             refreshSlots(session, false)
@@ -670,7 +659,7 @@ RegisterCommand(ServerConfig.Commands.adminRefresh, function(src, args)
     Util.log('info', 'slot refresh of %s by %s', args[1], src == 0 and 'console' or Util.playerLabel(src))
     for i, session in ipairs(targets) do
         if i > 1 then
-            Wait(500) -- spares Discord's rate limit
+            Wait(500) -- Discord's rate limit
         end
         if alive(session) then
             local started = refreshSlots(session, true)
@@ -752,7 +741,7 @@ local function changeId(args)
     TriggerEvent(EVENT .. 'characterIdChanged', character.uid, oldId, newId, src)
 end
 
--- Restricted, and checked again here: an ace must never be enough for this one.
+-- Checked again here: an ace must never be enough for this one.
 RegisterCommand(ServerConfig.Commands.changeId, function(src, args)
     if src ~= 0 then
         Util.log('warn', '%s tried the console-only command %s', Util.playerLabel(src), ServerConfig.Commands.changeId)
@@ -832,7 +821,7 @@ RegisterCommand(ServerConfig.Commands.find, function(src, args)
     if not characters then
         return tell(src, 'The database did not answer')
     end
-    -- The license identifies a player everywhere, so only the console shows it
+    -- The license identifies a player, so only the console shows it
     local lines = { ('%d character(s)%s'):format(#characters, src == 0 and ' of ' .. license or '') }
     for _, character in ipairs(characters) do
         local status = ''
@@ -901,7 +890,7 @@ RegisterCommand(ServerConfig.Commands.delete, function(src, args)
 
     local owner = activeByUid[character.uid]
     if not owner then
-        -- Reserved, so nobody starts playing it while it is being deleted
+        -- Reserved while it is being deleted
         activeByUid[character.uid] = { src = src }
         local removed = remove()
         activeByUid[character.uid] = nil
@@ -924,7 +913,6 @@ RegisterCommand(ServerConfig.Commands.delete, function(src, args)
     end
 end, true)
 
--- Local event from shepherd-discord. The change is only a hint: the roles are read again through the export.
 AddEventHandler('shepherd-discord:rolesChanged', function(src)
     local session = sessions[tonumber(src)]
     if session and Discord.enabled() then
@@ -949,28 +937,25 @@ AddEventHandler('onResourceStart', function(resource)
 end)
 
 AddEventHandler('weaponDamageEvent', function(sender, data)
+    if ServerConfig.Switch.combatSeconds <= 0 then
+        return
+    end
     local now = GetGameTimer()
-    local victims = {}
+    local hitPed = false
     for _, netId in ipairs(type(data.hitGlobalIds) == 'table' and data.hitGlobalIds or { data.hitGlobalId }) do
         local entity = netId ~= 0 and NetworkGetEntityFromNetworkId(netId) or 0
         if entity ~= 0 and DoesEntityExist(entity) and GetEntityType(entity) == 1 then
-            victims[#victims + 1] = entity
-        end
-    end
-    if #victims == 0 then
-        return
-    end
-    local attacker = sessions[tonumber(sender)]
-    if attacker then
-        attacker.combatAt = now
-    end
-    for _, session in pairs(sessions) do
-        local ped = GetPlayerPed(session.src)
-        for _, victim in ipairs(victims) do
-            if ped == victim then
-                session.combatAt = now
+            hitPed = true
+            -- An NPC's owner is just whoever is near it, so compare the ped too.
+            local victim = sessions[NetworkGetEntityOwner(entity)]
+            if victim and GetPlayerPed(victim.src) == entity then
+                victim.combatAt = now
             end
         end
+    end
+    local attacker = hitPed and sessions[tonumber(sender)]
+    if attacker then
+        attacker.combatAt = now
     end
 end)
 
@@ -994,7 +979,7 @@ AddEventHandler('playerDropped', function()
     end
     saveLocation(session, false)
     unload(session, 'dropped')
-    sessions[src] = nil -- anything still waiting on a callback for this player now stops
+    sessions[src] = nil
 end)
 
 local function saveAll()
@@ -1131,7 +1116,7 @@ CreateThread(function()
         end
         for _, session in ipairs(due) do
             if alive(session) and session.state == 'playing' and not session.busy and not saveLocation(session) then
-                break -- the database is down: try everyone again next time
+                break -- the database is down
             end
         end
     end

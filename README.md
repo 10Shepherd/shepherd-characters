@@ -116,7 +116,7 @@ A session goes through `waiting` (loading from the database), `selecting`, `spaw
 - Every request carries the revision of the selector it was made in. An old or repeated request no longer matches and is ignored.
 - Create, select and switch can't overlap for one player, and one character can't be in play twice.
 - Selecting looks the character up by license and ID, so another player's character is never found.
-- Players in the selector are each in their own routing bucket.
+- Players in the selector are each in their own routing bucket, where clients can't create entities.
 - After every database or Discord answer the server checks that the player is still there.
 - If a client doesn't finish loading in within 90 seconds, it goes back to the selector.
 - If the database is down, the selector says so and tries again every 10 seconds.
@@ -220,6 +220,8 @@ AddEventHandler('shepherd_characters:characterIdChanged', function(uid, oldId, n
 Client: `shepherd_characters:client:characterLoaded` (character), for example to apply saved clothing. This resource only sets the ped for the gender, it doesn't save appearance. `playerSpawned` is also triggered, like spawnmanager does.
 
 ## Upgrading
+
+Changes between releases are in [CHANGELOG.md](CHANGELOG.md).
 
 The tables are upgraded by the next start.
 

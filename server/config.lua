@@ -14,20 +14,15 @@ ServerConfig = {
         allow = {}, -- words from that list to let through, e.g. { 'spunk' }
         anywhere = { 'fuck', 'hitler', 'nigger', 'nigga', 'faggot' }, -- also inside a longer name, or split over both
         words = { 'shit', 'cunt', 'bitch', 'nazi', 'rapist', 'pedo', 'penis', 'admin', 'moderator' }, -- a whole word
-        fullNames = { -- first and last name together, so Mike or Hawk alone is fine
-            -- Notorious people
+        fullNames = { -- first and last name together
             'Adolf Hitler', 'Osama Bin Laden', 'Saddam Hussein', 'Benito Mussolini', 'Joseph Stalin',
             'Heinrich Himmler', 'Jeffrey Epstein', 'Ted Bundy', 'Jeffrey Dahmer', 'Charles Manson',
-            -- Politicians and business
             'Donald Trump', 'Joe Biden', 'Barack Obama', 'Kamala Harris', 'Hillary Clinton', 'Vladimir Putin',
             'Volodymyr Zelensky', 'Kim Jong Un', 'Xi Jinping', 'Elon Musk', 'Mark Zuckerberg', 'Jeff Bezos',
-            -- Celebrities
             'Taylor Swift', 'Kanye West', 'Kim Kardashian', 'Justin Bieber', 'Ariana Grande', 'Snoop Dogg',
             'Cristiano Ronaldo', 'Lionel Messi', 'Andrew Tate',
-            -- GTA characters
             'Michael De Santa', 'Amanda De Santa', 'Franklin Clinton', 'Trevor Philips', 'Lester Crest',
             'Lamar Davis', 'Tommy Vercetti', 'Niko Bellic',
-            -- Jokes that only work together
             'Mike Hawk', 'Mike Hunt', 'Mike Oxlong', 'Mike Litoris', 'Ben Dover', 'Hugh Jass', 'Hugh Janus',
             'Hugh Jorgan', 'Phil McCracken', 'Jack Mehoff', 'Moe Lester', 'Barry McKockiner', 'Dixie Normous',
             'Dixon Butts', 'Heywood Jablome', 'Seymour Butts', 'Harry Balls', 'Wayne Kerr', 'Dick Hertz',
@@ -39,13 +34,11 @@ ServerConfig = {
         base = 2, -- everyone gets these, also when Discord is down
         max = 10, -- base + paid never goes above this
 
-        -- What happens to characters over the allowance, e.g. after a paid role runs out:
-        -- false: they stay playable, only creating new ones is blocked
-        -- true: only the oldest ones within the allowance can be played (nothing is ever deleted)
+        -- Characters over the allowance: false = still playable, true = only the oldest ones can be played.
         lockOverLimit = false,
     },
 
-    -- Players deleting their own characters. The row stays in the database, so staff can bring it back.
+    -- Deleted rows stay in the database, so staff can restore them.
     Delete = {
         enabled = true,
         maxPerDay = 3, -- per player, in any 24 hours
@@ -54,7 +47,7 @@ ServerConfig = {
     Discord = {
         enabled = true,
         resource = 'shepherd-discord',
-        guild = nil, -- nil: shepherd-discord's own default. Or a name from its Config.Guilds
+        guild = nil, -- nil: shepherd-discord's default, or a name from its Config.Guilds
         combine = 'highest', -- 'highest': only the best role counts. 'sum': roles add up
         timeoutSeconds = 20,
 
@@ -83,13 +76,11 @@ ServerConfig = {
         cooldownSeconds = 30,
         blockWhenDead = true,
         blockInVehicle = true,
-        blockAboveSpeed = 8.0, -- metres per second, so nobody switches while falling. false: off
-        combatSeconds = 60, -- after dealing damage to, or taking it from, someone. 0: off
+        blockAboveSpeed = 8.0, -- metres per second. false: off
+        combatSeconds = 60, -- after dealing or taking damage. 0: off
 
-        -- Your own rule, e.g. cuffed players. Return false and a message to block.
-        -- An error in here also blocks.
+        -- Return false and a message to block. Errors also block.
         canSwitch = function(src, _character)
-            -- Nobody switches out of an arrest. Without shepherd-policejob there is nothing to ask
             if GetResourceState('shepherd-policejob') ~= 'started' then
                 return true
             end
@@ -122,9 +113,9 @@ ServerConfig = {
             restored = true,
             idChanged = true,
             nameRefused = true,
-            played = true, -- who starts playing or switches away from which character. The busiest one
-            suspicious = true, -- asking for someone else's character, too many events, console-only commands
-            leftInCombat = true, -- disconnected while dead, or within Switch.combatSeconds of combat
+            played = true, -- can be busy
+            suspicious = true,
+            leftInCombat = true,
         },
     },
 

@@ -15,7 +15,7 @@ function Util.debug(message, ...)
     end
 end
 
--- Player names are chosen by players: no colour codes or control characters in the logs.
+-- Strips colour codes and control characters.
 function Util.playerLabel(src)
     local name = tostring(GetPlayerName(src) or '?'):gsub('%^%d', ''):gsub('%c', ' ')
     return ('%s (#%s)'):format(name:sub(1, 64), src)
@@ -25,7 +25,7 @@ function Util.isInteger(value, min, max)
     return math.type(value) == 'integer' and value >= min and value <= max
 end
 
--- Runs fn in its own thread and gives up waiting after ms. Returns ok, result or error.
+-- Returns ok, result or error.
 function Util.timed(ms, fn)
     local pending, settled = promise.new(), false
 

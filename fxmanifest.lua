@@ -5,11 +5,11 @@ lua54 'yes'
 name 'shepherd_characters'
 author '10Shepherd'
 description 'Standalone roleplay characters: creation, selection, switching, paid slots and last location'
-version '1.1.0'
+version '1.1.1'
 
 dependencies {
     '/server:5848',
-    '/onesync', -- the server reads player positions and uses routing buckets
+    '/onesync',
     'oxmysql',
     'ox_lib',
 }

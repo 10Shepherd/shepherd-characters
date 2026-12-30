@@ -10,19 +10,16 @@ Config.Genders = {
     { value = 'nonbinary', label = 'Non-binary', model = 'mp_m_freemode_01' },
 }
 
--- Keeps the look someone already has when their model fits the character's gender, so the default character they
--- set in vMenu isn't undone on spawning. false: always start from the plain ped.
+-- Keeps the player's current look when the model fits the gender. false: always start from the plain ped.
 Config.KeepAppearance = true
 
 Config.Selector = {
-    -- The hidden ped waits at the camera so the view behind the menu streams in
     camera = vec3(-260.0, -1100.0, 160.0),
     lookAt = vec3(-75.0, -819.0, 230.0),
     fov = 50.0,
-    hud = 'shepherd-hud', -- hidden through its setVisible export while the selector is open. false: leave it alone
+    hud = 'shepherd-hud', -- hidden while the selector is open. false: leave it alone
 }
 
--- Read through shepherd-hud's getAop export and change event, see "AOP" in README.md
 Config.Aop = {
     enabled = true,
     resource = 'shepherd-hud',

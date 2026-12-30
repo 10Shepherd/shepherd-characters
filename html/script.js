@@ -135,7 +135,6 @@ function renderCharacters() {
 
 function renderSpawns() {
     const character = findCharacter(chosen);
-    // A locked character can still be deleted, but not played
     const options = character.locked ? [] : view.spawns.map((spawn) => ({ id: spawn.id, label: spawn.label }));
     if (character.hasLast && !character.locked) {
         options.unshift({ id: 'last', label: 'Last location', detail: 'Continue where you left off' });
@@ -182,7 +181,7 @@ function renderAop(aop) {
     $('aop').textContent = aop || '';
 }
 
-// Sent when the selector opens, but also when only the slots changed: what the player is typing has to survive that
+// Also sent when only the slots change, so keep what the player is typing
 function open(data) {
     const isNew = !view || view.revision !== data.view.revision;
     view = data.view;

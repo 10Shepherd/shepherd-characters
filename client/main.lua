@@ -145,7 +145,6 @@ local function closeSelector()
     SetNuiFocus(false, false)
 end
 
--- Returns without a change when the ped already fits, see Config.KeepAppearance.
 local function applyModel(gender)
     local name
     for _, entry in ipairs(Config.Genders) do
@@ -171,7 +170,7 @@ local function applyModel(gender)
     end
 end
 
--- Puts someone saved in mid-air, or slightly under the map, on whatever is below. Floors count as ground.
+-- Puts someone saved in mid-air or under the map on the ground below.
 local function safeHeight(x, y, z)
     local found, ground = GetGroundZFor_3dCoord(x, y, z + 1.0, false)
     if not found then
@@ -254,7 +253,6 @@ RegisterNetEvent(EVENT .. 'client:loaded', function()
     TriggerEvent(EVENT .. 'client:characterLoaded', pendingCharacter)
 end)
 
--- The page only passes choices on. The server checks all of them.
 local function forward(name, send)
     RegisterNUICallback(name, function(data, cb)
         cb('ok')

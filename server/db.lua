@@ -1,9 +1,8 @@
--- Every query the resource runs. Db functions yield, return nil on failure and never throw.
 Db = { ready = false }
 
 local SCHEMA_VERSION = 3
 local TIMEOUT_MS = 15000
-local INSTALL_TIMEOUT_MS = 120000 -- changing a large table takes a while
+local INSTALL_TIMEOUT_MS = 120000
 
 local MIGRATIONS = {
     [2] = 'sql/migrations/002_deleted_at.sql',
@@ -37,11 +36,10 @@ local SQL = {
     recentDeletes = [[SELECT COUNT(*) FROM `shepherd_characters`
         WHERE `license` = ? AND `deleted_by` = 'player' AND `deleted_at` > UTC_TIMESTAMP() - INTERVAL 1 DAY]],
 
-    -- Every transaction that touches character IDs locks this row first, so they run one at a time.
+    -- Locked first by every transaction that touches character IDs, so they run one at a time.
     lockSequence = "SELECT `value` FROM `shepherd_characters_meta` WHERE `name` = 'next_character_id' FOR UPDATE",
 
-    -- Takes the next ID and leaves it in LAST_INSERT_ID(). IDs an admin already handed out are skipped:
-    -- if the next one is taken, use the first gap after it. Does nothing when the player's slots are full.
+    -- Puts the next free ID in LAST_INSERT_ID(). Does nothing when the slots are full.
     allocate = [[UPDATE `shepherd_characters_meta` m SET m.`value` = LAST_INSERT_ID(
             CASE WHEN NOT EXISTS (SELECT 1 FROM `shepherd_characters` t WHERE t.`character_id` = m.`value`)
             THEN m.`value`
@@ -52,7 +50,7 @@ local SQL = {
         WHERE m.`name` = 'next_character_id'
             AND (SELECT COUNT(*) FROM `shepherd_characters` c WHERE c.`license` = ? AND c.`deleted_at` IS NULL) < ?]],
 
-    -- The same slot condition again: without it a stale LAST_INSERT_ID() could be used.
+    -- Slot check repeated: without it a stale LAST_INSERT_ID() could be used.
     insert = [[INSERT INTO `shepherd_characters`
             (`character_id`, `license`, `creation_key`, `first_name`, `last_name`, `date_of_birth`, `gender`)
         SELECT LAST_INSERT_ID(), ?, ?, ?, ?, ?, ? FROM DUAL
@@ -94,7 +92,7 @@ local function toCharacter(row)
     }
 end
 
--- Returns a character, false when there is none, or nil when the database failed.
+-- Returns false when there is none, nil when the database failed.
 local function one(query, params)
     local rows = run('query', query, params)
     if type(rows) ~= 'table' then
@@ -114,7 +112,7 @@ local function runFile(path)
             local ok, err = Util.timed(INSTALL_TIMEOUT_MS, function()
                 return MySQL.query.await(statement, {})
             end)
-            -- A column that is already there means an earlier run stopped halfway: carry on from there
+            -- The column exists when an earlier run stopped halfway
             if not ok and not tostring(err):lower():find('duplicate column', 1, true) then
                 return false, tostring(err)
             end
@@ -219,7 +217,7 @@ function Db.getById(characterId)
     return one(SQL.byId, { characterId })
 end
 
--- Returns the new character, false when the slots are full, or nil when the database failed.
+-- Returns false when the slots are full, nil when the database failed.
 function Db.create(license, key, input, slotLimit)
     local committed = run('transaction', {
         { SQL.lockSequence, {} },
@@ -239,7 +237,7 @@ function Db.create(license, key, input, slotLimit)
         },
     })
 
-    -- Ask even after an error: a lost reply doesn't mean nothing was saved.
+    -- Ask even after an error: the insert may have been saved.
     local character = one(SQL.byKey, { license, key })
     if character == false and not committed then
         return nil
@@ -259,7 +257,6 @@ function Db.recentDeletes(license)
     return run('scalar', SQL.recentDeletes, { license })
 end
 
--- wait = false sends the query without waiting, for when the resource or player is going away.
 function Db.saveLocation(uid, coords, wait)
     local params = { coords.x, coords.y, coords.z, coords.heading, uid }
     if wait == false then
@@ -273,7 +270,6 @@ function Db.markPlayed(uid)
     run('update', SQL.played, { uid })
 end
 
--- One transaction: if any part fails (the new ID was just taken, a foreign key refuses), nothing changes.
 function Db.changeId(uid, oldId, newId)
     run('transaction', {
         { SQL.lockSequence, {} },

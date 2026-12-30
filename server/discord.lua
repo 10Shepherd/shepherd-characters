@@ -24,7 +24,6 @@ function Discord.enabled()
     return ServerConfig.Discord.enabled and next(ServerConfig.Discord.roles) ~= nil
 end
 
--- Anything but a clear answer from Discord counts as 0.
 function Discord.lookup(src, fresh)
     local settings = ServerConfig.Discord
     if not Discord.enabled() then

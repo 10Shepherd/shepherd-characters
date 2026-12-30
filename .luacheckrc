@@ -38,8 +38,10 @@ files['server'] = {
     read_globals = {
         'DoesEntityExist', 'DropPlayer', 'GetConvar', 'GetEntityHeading', 'GetEntityHealth', 'GetEntityType',
         'GetPlayerIdentifierByType', 'GetPlayerName', 'GetPlayerPed', 'GetPlayerRoutingBucket', 'GetVehiclePedIsIn',
-        'LoadResourceFile', 'MySQL', 'NetworkGetEntityFromNetworkId', 'PerformHttpRequest', 'RegisterCommand',
-        'SetPlayerRoutingBucket', 'SetRoutingBucketPopulationEnabled', 'TriggerClientEvent',
+        'LoadResourceFile', 'MySQL', 'NetworkGetEntityFromNetworkId', 'NetworkGetEntityOwner',
+        'PerformHttpRequest', 'RegisterCommand',
+        'SetPlayerRoutingBucket', 'SetRoutingBucketEntityLockdownMode',
+        'SetRoutingBucketPopulationEnabled', 'TriggerClientEvent',
     },
 }
 
