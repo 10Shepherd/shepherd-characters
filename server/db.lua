@@ -39,7 +39,6 @@ local SQL = {
     -- Locked first by every transaction that touches character IDs, so they run one at a time.
     lockSequence = "SELECT `value` FROM `shepherd_characters_meta` WHERE `name` = 'next_character_id' FOR UPDATE",
 
-    -- Puts the next free ID in LAST_INSERT_ID(). Does nothing when the slots are full.
     allocate = [[UPDATE `shepherd_characters_meta` m SET m.`value` = LAST_INSERT_ID(
             CASE WHEN NOT EXISTS (SELECT 1 FROM `shepherd_characters` t WHERE t.`character_id` = m.`value`)
             THEN m.`value`

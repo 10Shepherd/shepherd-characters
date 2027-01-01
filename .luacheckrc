@@ -1,4 +1,3 @@
--- Settings for luacheck, run by .github/workflows/lint.yml
 -- "accessing undefined variable" on a FiveM native means a typo, a native from the wrong side (client or server),
 -- or one that is new here: then add it to the right list below.
 

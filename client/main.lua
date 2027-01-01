@@ -170,7 +170,6 @@ local function applyModel(gender)
     end
 end
 
--- Puts someone saved in mid-air or under the map on the ground below.
 local function safeHeight(x, y, z)
     local found, ground = GetGroundZFor_3dCoord(x, y, z + 1.0, false)
     if not found then

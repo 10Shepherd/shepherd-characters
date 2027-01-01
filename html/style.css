@@ -18,7 +18,6 @@
     --ink: #111315;
     --line: rgba(255, 255, 255, 0.22);
 
-    /* 1px at 1080p */
     --px: calc(100vh / 1080);
 }
 
@@ -82,7 +81,6 @@ section {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    /* room for focus outlines inside the scroll area */
     margin: 0 calc(var(--px) * -6);
     padding: calc(var(--px) * 6);
 }

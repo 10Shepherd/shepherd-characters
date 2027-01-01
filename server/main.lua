@@ -11,7 +11,7 @@ local REPORT_INTERVAL_MS = 300000
 -- src -> session. state: waiting, selecting, spawning or playing.
 -- busy: an action is running. revision: requests made for an older one are ignored.
 local sessions = {}
-local activeByUid = {} -- character uid -> session
+local activeByUid = {}
 local budgets = {}
 local reported = {} -- src -> kind -> last posted at
 local stopping = false
@@ -295,7 +295,6 @@ local function create(session, data)
     if used >= slotTotal(session) then
         return fail(session, 'All your character slots are in use')
     end
-    -- This character takes a paid slot, so check the role again
     if used >= ServerConfig.Slots.base then
         refreshSlots(session, false)
         if not alive(session) then
@@ -668,7 +667,7 @@ RegisterCommand(ServerConfig.Commands.adminRefresh, function(src, args)
     Util.log('info', 'slot refresh of %s by %s', args[1], src == 0 and 'console' or Util.playerLabel(src))
     for i, session in ipairs(targets) do
         if i > 1 then
-            Wait(500) -- Discord's rate limit
+            Wait(500)
         end
         if alive(session) then
             local started = refreshSlots(session, true)
@@ -899,7 +898,6 @@ RegisterCommand(ServerConfig.Commands.delete, function(src, args)
 
     local owner = activeByUid[character.uid]
     if not owner then
-        -- Reserved while it is being deleted
         activeByUid[character.uid] = { src = src }
         local removed = remove()
         activeByUid[character.uid] = nil
@@ -1125,7 +1123,7 @@ CreateThread(function()
         end
         for _, session in ipairs(due) do
             if alive(session) and session.state == 'playing' and not session.busy and not saveLocation(session) then
-                break -- the database is down
+                break
             end
         end
     end
