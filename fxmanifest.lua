@@ -5,7 +5,7 @@ lua54 'yes'
 name 'shepherd_characters'
 author '10Shepherd'
 description 'Standalone roleplay characters: creation, selection, switching, paid slots and last location'
-version '1.1.1'
+version '1.1.2'
 
 dependencies {
     '/server:5848',

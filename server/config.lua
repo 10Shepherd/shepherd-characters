@@ -81,10 +81,15 @@ ServerConfig = {
 
         -- Return false and a message to block. Errors also block.
         canSwitch = function(src, _character)
-            if GetResourceState('shepherd-policejob') ~= 'started' then
-                return true
+            for _, resource in ipairs({ 'shepherd-policejob', 'shepherd-ambulancejob' }) do
+                if GetResourceState(resource) == 'started' then
+                    local allowed, reason = exports[resource]:CanSwitchCharacter(src)
+                    if allowed ~= true then
+                        return false, reason
+                    end
+                end
             end
-            return exports['shepherd-policejob']:CanSwitchCharacter(src)
+            return true
         end,
     },
 

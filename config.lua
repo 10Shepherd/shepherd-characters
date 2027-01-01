@@ -27,9 +27,9 @@ Config.Aop = {
     unavailable = 'Not available',
 }
 
--- Basic respawn for servers without a death or EMS script. Turn it off if you have one.
+-- Basic respawn for servers without a death or EMS script. Off, because shepherd-ambulancejob does this.
 Config.Respawn = {
-    enabled = true,
+    enabled = false,
     delaySeconds = 10,
     points = { -- the nearest one is used
         vec4(298.6, -584.5, 43.3, 70.0), -- Pillbox Hill

@@ -196,7 +196,16 @@ local function playerRefresh(session)
     return true, slotSummary(session)
 end
 
-local function isDead(ped)
+-- shepherd-ambulancejob decides this when it runs: it keeps the peds of downed players alive for the game.
+local function isDead(src, ped)
+    if GetResourceState('shepherd-ambulancejob') == 'started' then
+        local ok, down = pcall(function()
+            return exports['shepherd-ambulancejob']:IsDown(src)
+        end)
+        if ok and type(down) == 'boolean' then
+            return down
+        end
+    end
     return GetEntityHealth(ped) <= 100 -- player peds die at 100, not 0
 end
 
@@ -447,7 +456,7 @@ local function switchBlocker(session)
     if not ped or ped == 0 or not DoesEntityExist(ped) then
         return "You can't switch right now"
     end
-    if rules.blockWhenDead and isDead(ped) then
+    if rules.blockWhenDead and isDead(session.src, ped) then
         return "You can't switch while you're dead"
     end
     if rules.blockInVehicle and GetVehiclePedIsIn(ped, false) ~= 0 then
@@ -970,7 +979,7 @@ AddEventHandler('playerDropped', function()
     sampleLocation(session, true)
     if session.state == 'playing' then
         local ped = GetPlayerPed(src)
-        local dead = GetGameTimer() >= session.settledAt and ped ~= 0 and DoesEntityExist(ped) and isDead(ped)
+        local dead = GetGameTimer() >= session.settledAt and ped ~= 0 and DoesEntityExist(ped) and isDead(src, ped)
         if dead or inCombat(session) then
             local how = dead and 'while dead' or 'during combat'
             Util.log('info', '%s left %s as %s', Util.playerLabel(src), how, describe(session.active))
